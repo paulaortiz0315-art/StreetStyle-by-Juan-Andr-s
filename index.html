@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreetStyle by Juan Andrés</title>
+
+  <style>
+    :root {
+      --bg: #0b0f13;
+      --panel: #11181f;
+      --accent: #ff4747;
+      --accent2: #ffd166;
+      --text: #f1f1f1;
+      --muted: #cbd5e1;
+      --border: #222;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Poppins", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { color: var(--accent); font-size: 2rem; }
+    header span { color: #ccc; font-size: 1rem; }
+    header p { color: var(--muted); margin-top: 5px; }
+
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    select, button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button.btn { background: var(--accent); border: none; font-weight: bold; }
+    button.btn:hover { background: #e13c3c; }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    #productos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+
+    .producto {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .producto img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .producto h3 { margin: 10px 0 4px; }
+    .producto p { margin: 0; font-weight: 600; }
+
+    .carrito {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .carrito h2 { color: var(--accent); }
+    #lista-carrito {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+    }
+
+    #lista-carrito li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0;
+      background: #1b232d;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .qty button {
+      width: 25px;
+      height: 25px;
+      background: #000;
+      border: none;
+      color: #fff;
+      border-radius: 4px;
+    }
+
+    button.remove {
+      background: none;
+      color: var(--accent2);
+      border: none;
+      cursor: pointer;
+    }
+
+    .totales div {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+    }
+
+    .total strong { color: var(--accent2); }
+
+    .confirm {
+      margin-top: 8px;
+      background: #222;
+      padding: 8px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .finalizar {
+      background: var(--accent2);
+      color: #000;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>StreetStyle <span>by Juan Andrés</span></h1>
+    <p>Ropa urbana: Hoodies, Gorras y Busos Oversize</p>
+  </header>
+
+  <div class="toolbar">
+    <label for="filtro">Categoría:</label>
+    <select id="filtro">
+      <option value="todos">Todas</option>
+      <option value="Hoodies">Hoodies</option>
+      <option value="Gorras">Gorras</option>
+      <option value="Busos oversize">Busos oversize</option>
+    </select>
+    <button id="iaButton" class="btn">Asistente IA 💡</button>
+  </div>
+
+  <main>
+    <section id="productos"></section>
+
+    <aside class="carrito">
+      <h2>🧾 Carrito (<span id="cantidad-carrito">0</span>)</h2>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <div><span>Subtotal:</span><strong id="subtotal-text">0</strong></div>
+        <div><span>Descuento:</span><strong id="descuento-text">0</strong></div>
+        <div><span>Impuestos:</span><strong id="impuestos-text">0</strong></div>
+        <div class="total"><span>Total:</span><strong id="total-text">0</strong></div>
+      </div>
+
+      <button id="btn-vaciar" class="btn">🗑 Vaciar carrito</button>
+      <button id="btn-finalizar" class="btn finalizar">✅ Finalizar compra</button>
+
+      <div id="paypal-button-container" style="margin-top:10px;display:none;"></div>
+      <button id="pagarTarjeta" class="btn">💳 Pagar con Tarjeta (simulado)</button>
+      <div id="confirm" class="confirm"></div>
+    </aside>
+  </main>
+
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+
+  <script>
+    // ------------------ CATÁLOGO STREETSTYLE ------------------
+    const productos = [
+      {
+        id: 1,
+        nombre: 'Hoodie “Black Street”',
+        categoria: 'Hoodies',
+        precio: 120000,
+        img: 'https://www.workingclassheroes.co.uk/images/products/O/Og/OgBoxLgoHdBlk.jpg?width=1920&format=webp'
+      },
+      {
+        id: 2,
+        nombre: 'Hoodie “Retro Gray”',
+        categoria: 'Hoodies',
+        precio: 115000,
+        img: 'https://dsrcv.com/cdn/shop/files/vintagegreyhoodie.jpg?v=1756292854'
+      },
+      {
+        id: 3,
+        nombre: 'Gorra “NYC Flat”',
+        categoria: 'Gorras',
+        precio: 75000,
+        img: 'https://neweraco.vtexassets.com/arquivos/ids/229884/60667403_1.jpg?v=638895942477330000'
+      },
+      {
+        id: 4,
+        nombre: 'Gorra “Classic White”',
+        categoria: 'Gorras',
+        precio: 70000,
+        img: 'https://neweraco.vtexassets.com/arquivos/ids/233943/14538360_1.jpg?v=638941558509830000'
+      },
+      {
+        id: 5,
+        nombre: 'Buso Oversize “Storm”',
+        categoria: 'Busos oversize',
+        precio: 95000,
+        img: 'https://http2.mlstatic.com/D_605228-MLA92957916104_092025-O.jpg'
+      },
+      {
+        id: 6,
+        nombre: 'Buso Oversize “Skyline”',
+        categoria: 'Busos oversize',
+        precio: 99000,
+        img: 'https://acdn-us.mitiendanube.com/stores/903/627/products/skyline-hoodie-back-36f2fdf3286df4ec7917585505648360-1024-1024.png'
+      }
+    ];
+
+    // ------------------ LÓGICA ------------------
+    const carrito = new Map();
+    const money = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP" });
+
+    const contProds = document.getElementById("productos");
+    const listaCarrito = document.getElementById("lista-carrito");
+    const filtro = document.getElementById("filtro");
+    const totalTxt = document.getElementById("total-text");
+    const subtotalTxt = document.getElementById("subtotal-text");
+    const descTxt = document.getElementById("descuento-text");
+    const impTxt = document.getElementById("impuestos-text");
+    const cantCarrito = document.getElementById("cantidad-carrito");
+    const confirmEl = document.getElementById("confirm");
+    const paypalEl = document.getElementById("paypal-button-container");
+
+    function renderProductos(list = productos) {
+      contProds.innerHTML = "";
+      list.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "producto";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>${money.format(p.precio)}</p>
+          <button class="btn" onclick="agregar(${p.id})">Agregar</button>
+        `;
+        contProds.appendChild(card);
+      });
+    }
+    renderProductos();
+
+    filtro.addEventListener("change", () => {
+      const val = filtro.value;
+      if (val === "todos") renderProductos(productos);
+      else renderProductos(productos.filter(p => p.categoria === val));
+    });
+
+    function agregar(id) {
+      const prod = productos.find(p => p.id === id);
+      if (!prod) return;
+      const ex = carrito.get(id) || { ...prod, cantidad: 0 };
+      ex.cantidad++;
+      carrito.set(id, ex);
+      actualizarCarrito();
+    }
+
+    function actualizarCarrito() {
+      listaCarrito.innerHTML = "";
+      let subtotal = 0, cantidad = 0;
+      carrito.forEach(item => {
+        subtotal += item.precio * item.cantidad;
+        cantidad += item.cantidad;
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div>${item.nombre}<br><small>${money.format(item.precio)}</small></div>
+          <div class="qty">
+            <button onclick="dec(${item.id})">-</button>
+            <span>${item.cantidad}</span>
+            <button onclick="inc(${item.id})">+</button>
+            <button class="remove" onclick="del(${item.id})">❌</button>
+          </div>`;
+        listaCarrito.appendChild(li);
+      });
+
+      const total = subtotal;
+      subtotalTxt.textContent = money.format(subtotal);
+      descTxt.textContent = money.format(0);
+      impTxt.textContent = money.format(0);
+      totalTxt.textContent = money.format(total);
+      cantCarrito.textContent = cantidad;
+      paypalEl.style.display = total > 0 ? "block" : "none";
+      renderPayPal(total);
+    }
+
+    function inc(id) { const it = carrito.get(id); if (it) { it.cantidad++; carrito.set(id, it); actualizarCarrito(); } }
+    function dec(id) { const it = carrito.get(id); if (it) { it.cantidad--; if (it.cantidad <= 0) carrito.delete(id); actualizarCarrito(); } }
+    function del(id) { carrito.delete(id); actualizarCarrito(); }
+
+    document.getElementById("btn-vaciar").onclick = () => {
+      if (confirm("¿Vaciar carrito?")) { carrito.clear(); actualizarCarrito(); }
+    };
+
+    document.getElementById("btn-finalizar").onclick = () => {
+      if (carrito.size === 0) return alert("Carrito vacío");
+      alert("🎉 Gracias por tu compra. Juan Andrés procesará tu pedido pronto.");
+      carrito.clear(); actualizarCarrito();
+    };
+
+    document.getElementById("pagarTarjeta").onclick = () => {
+      const total = Array.from(carrito.values()).reduce((s, i) => s + i.precio * i.cantidad, 0);
+      if (total <= 0) return alert("Carrito vacío");
+      const nombre = prompt("Nombre en la tarjeta:");
+      if (!nombre) return;
+      confirmEl.style.display = "block";
+      confirmEl.innerHTML = `Pago simulado exitoso 💳<br>${money.format(total)} — Cliente: ${nombre}`;
+      carrito.clear(); actualizarCarrito();
+    };
+
+    function renderPayPal(totalCOP) {
+      if (!window.paypal) return;
+      paypalEl.innerHTML = "";
+      if (totalCOP <= 0) return;
+      const totalUSD = (totalCOP / 4000).toFixed(2);
+      paypal.Buttons({
+        style: { layout: "vertical", color: "gold" },
+        createOrder: (data, actions) =>
+          actions.order.create({ purchase_units: [{ amount: { value: totalUSD } }] }),
+        onApprove: (data, actions) =>
+          actions.order.capture().then(det => {
+            confirmEl.style.display = "block";
+            confirmEl.innerHTML = `Pago PayPal exitoso ✅<br>ID: ${det.id}`;
+            carrito.clear(); actualizarCarrito();
+          })
+      }).render("#paypal-button-container");
+    }
+  </script>
+</body>
+</html>
